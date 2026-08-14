@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, type RefObject } from "react";
+import { useState } from "react";
+import { renderReportCardCanvas, canvasToBlob } from "@/lib/canvas-report";
+import type { AnalysisResult } from "@/lib/report-generator";
 
 export default function ShareButtons({
-  cardRef,
+  result,
   username,
 }: {
-  cardRef: RefObject<HTMLDivElement>;
+  result: AnalysisResult;
   username: string;
 }) {
   const [copyLabel, setCopyLabel] = useState("COPY LINK");
@@ -29,18 +31,17 @@ export default function ShareButtons({
   }
 
   async function handleDownload() {
-    if (!cardRef.current) return;
     setDownloadLabel("RENDERING…");
     try {
-      const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(cardRef.current, {
-        pixelRatio: 3,
-        cacheBust: true,
-      });
+      const canvas = await renderReportCardCanvas(result);
+      const blob = await canvasToBlob(canvas);
+      if (!blob) throw new Error("no blob");
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.download = `devil-report-${username}.png`;
-      link.href = dataUrl;
+      link.href = url;
       link.click();
+      URL.revokeObjectURL(url);
       setDownloadLabel("DOWNLOADED ✓");
     } catch {
       setDownloadLabel("FAILED — TRY AGAIN");
@@ -49,19 +50,39 @@ export default function ShareButtons({
   }
 
   async function handleShare() {
-    const shareData = {
+    setShareLabel("PREPARING…");
+    const shareData: ShareData = {
       title: "DEVIL — Developer Emotional Damage Report",
-      text: `I just found out how emotionally damaged I am as a developer. Check your own on DEVIL.`,
+      text: "I just found out how emotionally damaged I am as a developer. Check your own on DEVIL.",
       url: shareUrl,
     };
+
+    try {
+      const canvas = await renderReportCardCanvas(result);
+      const blob = await canvasToBlob(canvas);
+      if (blob) {
+        const file = new File([blob], `devil-report-${username}.png`, {
+          type: "image/png",
+        });
+        if (navigator.canShare?.({ files: [file] })) {
+          shareData.files = [file];
+        }
+      }
+    } catch {
+      /* fall back to link-only share below */
+    }
+
     if (navigator.share) {
       try {
         await navigator.share(shareData);
+        setShareLabel("SHARE");
+        return;
       } catch {
-        /* user cancelled */
+        setShareLabel("SHARE");
+        return;
       }
-      return;
     }
+
     await handleCopy();
     setShareLabel("LINK COPIED ✓");
     setTimeout(() => setShareLabel("SHARE"), 1800);

@@ -249,7 +249,7 @@ export default function AnalyzeUserPage({
               </div>
               <ReportCard ref={cardRef} result={result} />
               <div className="mx-auto mt-6 max-w-[380px]">
-                <ShareButtons cardRef={cardRef} username={result.username} />
+                <ShareButtons result={result} username={result.username} />
               </div>
             </section>
 
