@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DEVIL — Developer Emotional Damage Dashboard™
 
-## Getting Started
+> Enter a GitHub username. Find out how badly you've been doing.
 
-First, run the development server:
+DEVIL fetches a public GitHub profile, runs it through a deterministic roast
+engine, and produces a shareable "developer emotional damage report" —
+health score, totally-unscientific dependency metrics, a tech personality,
+achievements, and a screenshot-ready report card.
+
+No accounts, no OAuth, no database. Everything is computed on request and
+forgotten.
+
+## Stack
+
+- **Next.js 14** (App Router) + **TypeScript**
+- **Tailwind CSS**
+- **framer-motion** style micro-interactions (CSS-driven, no runtime cost)
+- **html-to-image** for client-side report card export
+- GitHub REST API (unauthenticated by default)
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Optional: raise the GitHub rate limit
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Unauthenticated requests are capped at 60/hour per IP, which is easy to hit
+during development. Copy `.env.example` to `.env.local` and add a classic
+GitHub token with **no scopes** (it only ever reads public data):
 
-## Learn More
+```bash
+cp .env.example .env.local
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Project structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/
+  page.tsx                     landing page
+  analyze/[username]/page.tsx  loader + full dashboard
+  analyze/page.tsx             bare "who are we roasting" input
+  leaderboard/page.tsx         fictional demo rankings
+  about/page.tsx                FAQ
+  api/github/[username]/       server-side GitHub fetch + analysis endpoint
+  opengraph-image.tsx          dynamic OG image (next/og)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+components/                    UI building blocks (dashboard, cards, share)
+lib/
+  github.ts                    GitHub REST client, typed errors, rate limiting
+  scoring.ts                   deterministic seeded metrics engine
+  roast-engine.ts              status/roast/achievement selection
+  report-generator.ts          assembles the final analysis payload
 
-## Deploy on Vercel
+data/
+  roasts.ts, achievements.ts, statuses.ts, personalities.ts, leaderboard.ts
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## How the humor is generated
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Every "damage" metric (AI Dependency, Coffee Dependency, Production Anxiety,
+etc.) is **deterministically derived** from real public GitHub data — repo
+count, language spread, push/event activity, stars, followers, account age —
+combined with a seeded PRNG keyed to the username. Same username in, same
+result out, every time. These are explicitly labeled
+**DEVIL'S TOTALLY SCIENTIFIC ESTIMATION™** because GitHub obviously doesn't
+expose real "coffee dependency" data — nobody's does.
+
+Roasts, statuses, and achievements are pulled from data files (`data/`) and
+filled with the user's own stats — never anything personal, always about
+patterns in public repo data.
+
+## Error handling
+
+- Invalid usernames are rejected client- and server-side before any GitHub
+  call.
+- 404s, GitHub rate limiting, and network failures each get a distinct,
+  in-character error screen (see `app/api/github/[username]/route.ts`).
+- `admin`, `root`, `test`, and `developer` get a bonus easter-egg banner.
+- Konami code (`↑ ↑ ↓ ↓ ← → ← → B A`) works anywhere on the site.
+
+## License
+
+Personal/portfolio project. Not affiliated with GitHub.
