@@ -14,6 +14,21 @@ import GithubFindings from "@/components/GithubFindings";
 import AchievementGrid from "@/components/AchievementGrid";
 import ReportCard from "@/components/ReportCard";
 import ShareButtons from "@/components/ShareButtons";
+import SectionReveal from "@/components/SectionReveal";
+import Graveyard from "@/components/Graveyard";
+import CommitPersonality from "@/components/CommitPersonality";
+import RelationshipStatus from "@/components/RelationshipStatus";
+import DeveloperAge from "@/components/DeveloperAge";
+import ProductionTest from "@/components/ProductionTest";
+import FrameworkCommitment from "@/components/FrameworkCommitment";
+import AIDependencyTest from "@/components/AIDependencyTest";
+import RedFlags from "@/components/RedFlags";
+import DatingProfile from "@/components/DatingProfile";
+import GithubOneLiner from "@/components/GithubOneLiner";
+import DailyRoast from "@/components/DailyRoast";
+import DevilXP from "@/components/DevilXP";
+import RoastMeAgain from "@/components/RoastMeAgain";
+import { renderReportCardCanvas } from "@/lib/canvas-report";
 import type { AnalysisResult } from "@/lib/report-generator";
 
 interface ApiError {
@@ -32,6 +47,17 @@ const EXTRA_METRICS: { key: keyof AnalysisResult["profile"]["metrics"]; label: s
   { key: "sideProjectGraveyard", label: "Side Project Graveyard", hint: "Repos resting in peace." },
   { key: "readmeConfidence", label: "README Confidence", hint: "Based on documentation presence." },
 ];
+
+function SectionHeading({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <div className="mb-5 text-center">
+      <h2 className="font-mono text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+        {title}
+      </h2>
+      {sub && <p className="mt-1.5 text-sm text-muted">{sub}</p>}
+    </div>
+  );
+}
 
 export default function AnalyzeUserPage({
   params,
@@ -127,6 +153,7 @@ export default function AnalyzeUserPage({
 
         {showDashboard && result && (
           <div className="mx-auto max-w-5xl px-5 py-12 sm:py-16">
+            {/* ---------- OVERVIEW ---------- */}
             {easterEggs.length > 0 && (
               <div className="mb-8 space-y-2">
                 {easterEggs.map((egg, i) => (
@@ -167,8 +194,15 @@ export default function AnalyzeUserPage({
             </div>
 
             <section className="mb-10">
-              <HealthScore score={result.profile.metrics.developerHealth} />
+              <GithubOneLiner sentence={result.oneLiner} />
             </section>
+
+            {/* ---------- YOUR DAMAGE ---------- */}
+            <SectionReveal>
+              <section className="mb-10">
+                <HealthScore score={result.profile.metrics.developerHealth} />
+              </section>
+            </SectionReveal>
 
             <section className="mb-10">
               <DeveloperStatus status={result.status} />
@@ -194,18 +228,124 @@ export default function AnalyzeUserPage({
               </div>
             </section>
 
-            <section className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <GithubFindings stats={result.stats} />
-              <PersonalityCard
-                emoji={result.personality.emoji}
-                title={result.personality.title}
-                tagline={result.personality.tagline}
-              />
+            <section className="mb-10">
+              <p className="label-tag mb-4">More Diagnostics</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {EXTRA_METRICS.map((m, i) => (
+                  <MetricCard
+                    key={m.key}
+                    label={m.label}
+                    value={result.profile.metrics[m.key]}
+                    hint={m.hint}
+                    delay={i * 40}
+                  />
+                ))}
+              </div>
             </section>
 
-            <section className="mb-10">
-              <TechStack languages={result.profile.languages} roast={result.techStackRoast} />
+            <section className="mb-14">
+              <GithubFindings stats={result.stats} />
             </section>
+
+            {/* ---------- YOUR PERSONALITY ---------- */}
+            <SectionReveal>
+              <div>
+                <SectionHeading title="YOUR PERSONALITY" />
+                <section className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <PersonalityCard
+                    emoji={result.personality.emoji}
+                    title={result.personality.title}
+                    tagline={result.personality.tagline}
+                  />
+                  <DeveloperAge age={result.developerAge} />
+                </section>
+                <section className="mb-6">
+                  <TechStack languages={result.profile.languages} roast={result.techStackRoast} />
+                </section>
+                <section className="mb-14">
+                  <FrameworkCommitment result={result.frameworkCommitment} />
+                </section>
+              </div>
+            </SectionReveal>
+
+            {/* ---------- YOUR RED FLAGS ---------- */}
+            <SectionReveal>
+              <div>
+                <SectionHeading
+                  title="YOUR RED FLAGS 🚩"
+                  sub="Context-aware, entirely deserved."
+                />
+                <section className="mb-4">
+                  <RedFlags result={result.redFlags} />
+                </section>
+                <div className="mb-14 text-center">
+                  <Link href={`/red-flags/${result.username}`} className="btn-secondary">
+                    VIEW FULL RED FLAG REPORT
+                  </Link>
+                </div>
+              </div>
+            </SectionReveal>
+
+            {/* ---------- YOUR GRAVEYARD ---------- */}
+            <SectionReveal>
+              <div>
+                <SectionHeading
+                  title="YOUR PROJECT GRAVEYARD 🪦"
+                  sub="Repositories that didn't make it."
+                />
+                <section className="mb-4">
+                  <Graveyard graveyard={result.graveyard} />
+                </section>
+                <div className="mb-14 text-center">
+                  <Link href={`/graveyard/${result.username}`} className="btn-secondary">
+                    VIEW FULL GRAVEYARD
+                  </Link>
+                </div>
+              </div>
+            </SectionReveal>
+
+            {/* ---------- YOUR COMMIT PERSONALITY ---------- */}
+            <SectionReveal>
+              <section className="mb-10">
+                <CommitPersonality analysis={result.commitAnalysis} />
+              </section>
+            </SectionReveal>
+
+            <SectionReveal>
+              <section className="mb-14">
+                <RelationshipStatus relationship={result.relationship} />
+              </section>
+            </SectionReveal>
+
+            {/* ---------- PRODUCTION TEST ---------- */}
+            <SectionReveal>
+              <section className="mb-14">
+                <SectionHeading title="CAN YOU SURVIVE PRODUCTION?" />
+                <ProductionTest result={result.productionSurvival} />
+              </section>
+            </SectionReveal>
+
+            {/* ---------- AI DEPENDENCY ---------- */}
+            <SectionReveal>
+              <section className="mb-14">
+                <AIDependencyTest />
+              </section>
+            </SectionReveal>
+
+            {/* ---------- DEVELOPER DATING PROFILE ---------- */}
+            <SectionReveal>
+              <div>
+                <SectionHeading title="YOUR DEVELOPER DATING PROFILE 💘" />
+                <section className="mb-4">
+                  <DatingProfile profile={result.datingProfile} username={result.username} />
+                </section>
+                <div className="mb-14 text-center">
+                  <Link href={`/dating/${result.username}`} className="btn-secondary">
+                    VIEW FULL DATING PROFILE
+                  </Link>
+                </div>
+              </div>
+            </SectionReveal>
 
             <section className="mb-10">
               <div className="card p-6">
@@ -222,45 +362,52 @@ export default function AnalyzeUserPage({
             </section>
 
             <section className="mb-10">
-              <p className="label-tag mb-4">More Diagnostics</p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {EXTRA_METRICS.map((m, i) => (
-                  <MetricCard
-                    key={m.key}
-                    label={m.label}
-                    value={result.profile.metrics[m.key]}
-                    hint={m.hint}
-                    delay={i * 40}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section className="mb-10">
               <AchievementGrid achievements={result.achievements} />
             </section>
 
-            <section className="mb-12">
-              <div className="mb-6 text-center">
-                <h2 className="font-mono text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-                  YOUR DAMAGE HAS BEEN CALCULATED.
-                </h2>
-                <p className="mt-2 label-tag">Share My Damage</p>
-              </div>
-              <ReportCard ref={cardRef} result={result} />
-              <div className="mx-auto mt-6 max-w-[380px]">
-                <ShareButtons result={result} username={result.username} />
-              </div>
+            <section className="mb-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <DevilXP xp={result.xp} />
+              <DailyRoast />
             </section>
+
+            <section className="mb-14">
+              <RoastMeAgain seedIndex={result.profile.seed} />
+            </section>
+
+            {/* ---------- REPORT CARD ---------- */}
+            <SectionReveal>
+              <section className="mb-12">
+                <div className="mb-6 text-center">
+                  <h2 className="font-mono text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                    YOUR DAMAGE HAS BEEN CALCULATED.
+                  </h2>
+                  <p className="mt-2 label-tag">Share My Damage</p>
+                </div>
+                <ReportCard ref={cardRef} result={result} />
+                <div className="mx-auto mt-6 max-w-[380px]">
+                  <ShareButtons
+                    renderCanvas={() => renderReportCardCanvas(result)}
+                    filename={`devil-report-${result.username}.png`}
+                    shareTitle="DEVIL — Developer Emotional Damage Report"
+                    shareText="I just found out how emotionally damaged I am as a developer. Check your own on DEVIL."
+                  />
+                </div>
+              </section>
+            </SectionReveal>
 
             <section className="border-t border-border pt-10 text-center">
               <p className="mb-1 text-lg font-bold text-foreground">
                 Think your score is bad?
               </p>
               <p className="mb-6 text-muted">Analyze your friend&apos;s GitHub.</p>
-              <Link href="/analyze" className="btn-secondary">
-                ROAST MY FRIEND →
-              </Link>
+              <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <Link href="/analyze" className="btn-secondary">
+                  ROAST MY FRIEND →
+                </Link>
+                <Link href={`/battle?a=${encodeURIComponent(result.username)}`} className="btn-primary">
+                  CHALLENGE A FRIEND ⚔️
+                </Link>
+              </div>
             </section>
           </div>
         )}

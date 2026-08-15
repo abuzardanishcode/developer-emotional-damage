@@ -64,6 +64,27 @@ export interface GithubRepo {
 export interface GithubEvent {
   type: string;
   created_at: string;
+  payload?: {
+    commits?: { sha: string; message: string }[];
+  };
+}
+
+export interface CommitSample {
+  message: string;
+  createdAt: string;
+}
+
+/** Pulls commit messages out of already-fetched PushEvents — no extra requests. */
+export function extractCommitSamples(events: GithubEvent[]): CommitSample[] {
+  const samples: CommitSample[] = [];
+  for (const event of events) {
+    if (event.type !== "PushEvent") continue;
+    const commits = event.payload?.commits ?? [];
+    for (const c of commits) {
+      if (c.message) samples.push({ message: c.message, createdAt: event.created_at });
+    }
+  }
+  return samples;
 }
 
 export interface GithubProfileBundle {

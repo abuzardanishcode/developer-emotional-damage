@@ -7,8 +7,12 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
 
 export default function GithubInput({
   autoFocus = false,
+  basePath = "/analyze",
+  buttonLabel = "ANALYZE ME 💀",
 }: {
   autoFocus?: boolean;
+  basePath?: string;
+  buttonLabel?: string;
 }) {
   const router = useRouter();
   const [value, setValue] = useState("");
@@ -30,7 +34,7 @@ export default function GithubInput({
 
     setError(null);
     startTransition(() => {
-      router.push(`/analyze/${encodeURIComponent(trimmed)}`);
+      router.push(`${basePath}/${encodeURIComponent(trimmed)}`);
     });
   }
 
@@ -55,7 +59,7 @@ export default function GithubInput({
           disabled={isPending}
           className="btn-primary shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isPending ? "LOADING…" : "ANALYZE ME 💀"}
+          {isPending ? "LOADING…" : buttonLabel}
         </button>
       </div>
       {error && (

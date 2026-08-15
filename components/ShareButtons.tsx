@@ -1,28 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { renderReportCardCanvas, canvasToBlob } from "@/lib/canvas-report";
-import type { AnalysisResult } from "@/lib/report-generator";
+import { canvasToBlob } from "@/lib/canvas-kit";
 
 export default function ShareButtons({
-  result,
-  username,
+  renderCanvas,
+  filename,
+  shareTitle,
+  shareText,
+  shareUrl,
 }: {
-  result: AnalysisResult;
-  username: string;
+  renderCanvas: () => Promise<HTMLCanvasElement>;
+  filename: string;
+  shareTitle: string;
+  shareText: string;
+  shareUrl?: string;
 }) {
   const [copyLabel, setCopyLabel] = useState("COPY LINK");
   const [downloadLabel, setDownloadLabel] = useState("DOWNLOAD CARD");
   const [shareLabel, setShareLabel] = useState("SHARE");
 
-  const shareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/analyze/${username}`
-      : `https://devil.dev/analyze/${username}`;
+  const resolvedUrl =
+    shareUrl ??
+    (typeof window !== "undefined" ? window.location.href : "https://devil.dev");
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(resolvedUrl);
       setCopyLabel("COPIED ✓");
     } catch {
       setCopyLabel("COPY FAILED");
@@ -33,12 +37,12 @@ export default function ShareButtons({
   async function handleDownload() {
     setDownloadLabel("RENDERING…");
     try {
-      const canvas = await renderReportCardCanvas(result);
+      const canvas = await renderCanvas();
       const blob = await canvasToBlob(canvas);
       if (!blob) throw new Error("no blob");
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.download = `devil-report-${username}.png`;
+      link.download = filename;
       link.href = url;
       link.click();
       URL.revokeObjectURL(url);
@@ -52,18 +56,16 @@ export default function ShareButtons({
   async function handleShare() {
     setShareLabel("PREPARING…");
     const shareData: ShareData = {
-      title: "DEVIL — Developer Emotional Damage Report",
-      text: "I just found out how emotionally damaged I am as a developer. Check your own on DEVIL.",
-      url: shareUrl,
+      title: shareTitle,
+      text: shareText,
+      url: resolvedUrl,
     };
 
     try {
-      const canvas = await renderReportCardCanvas(result);
+      const canvas = await renderCanvas();
       const blob = await canvasToBlob(canvas);
       if (blob) {
-        const file = new File([blob], `devil-report-${username}.png`, {
-          type: "image/png",
-        });
+        const file = new File([blob], filename, { type: "image/png" });
         if (navigator.canShare?.({ files: [file] })) {
           shareData.files = [file];
         }
@@ -75,12 +77,11 @@ export default function ShareButtons({
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-        setShareLabel("SHARE");
-        return;
       } catch {
-        setShareLabel("SHARE");
-        return;
+        /* user cancelled */
       }
+      setShareLabel("SHARE");
+      return;
     }
 
     await handleCopy();

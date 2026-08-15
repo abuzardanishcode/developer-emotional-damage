@@ -1,4 +1,4 @@
-import type { GithubProfileBundle } from "./github";
+import { extractCommitSamples, type GithubProfileBundle } from "./github";
 import { computeDeveloperProfile, type DeveloperProfile } from "./scoring";
 import {
   selectStatus,
@@ -7,6 +7,22 @@ import {
   selectAchievements,
   selectGradeComment,
 } from "./roast-engine";
+import { computeGraveyard, type GraveyardResult } from "./graveyard";
+import { analyzeCommits, type CommitAnalysis } from "./commit-analysis";
+import { computeRelationship, type RelationshipResult } from "./relationship";
+import { computeDeveloperAge, type DeveloperAgeResult } from "./developer-age";
+import {
+  computeProductionSurvival,
+  type ProductionSurvivalResult,
+} from "./production-score";
+import {
+  computeFrameworkCommitment,
+  type FrameworkCommitmentResult,
+} from "./framework-analysis";
+import { computeRedFlags, type RedFlagsResult } from "./red-flags";
+import { computeDatingProfile, type DatingProfileResult } from "./dating-profile";
+import { computeOneLiner } from "./one-liner";
+import { computeXp, type XpResult } from "./xp";
 import { PERSONALITIES } from "@/data/personalities";
 import type { AchievementEntry } from "@/data/achievements";
 import type { StatusEntry } from "@/data/statuses";
@@ -46,6 +62,17 @@ export interface AnalysisResult {
     totalStars: number;
     publicProjects: number;
   };
+  // --- viral feature expansion ---
+  graveyard: GraveyardResult;
+  commitAnalysis: CommitAnalysis;
+  relationship: RelationshipResult;
+  developerAge: DeveloperAgeResult;
+  productionSurvival: ProductionSurvivalResult;
+  frameworkCommitment: FrameworkCommitmentResult;
+  redFlags: RedFlagsResult;
+  datingProfile: DatingProfileResult;
+  oneLiner: string;
+  xp: XpResult;
 }
 
 function tierFor(score: number): SkillRow["tier"] {
@@ -116,6 +143,20 @@ export function generateAnalysis(bundle: GithubProfileBundle): AnalysisResult {
     },
   ];
 
+  // Everything below is derived from `bundle`/`profile`, already fetched
+  // once above — no additional GitHub API calls for any of these.
+  const graveyard = computeGraveyard(bundle.repos, profile.seed);
+  const commitSamples = extractCommitSamples(bundle.events);
+  const commitAnalysis = analyzeCommits(commitSamples, profile.seed);
+  const relationship = computeRelationship(profile, bundle.user);
+  const developerAge = computeDeveloperAge(profile);
+  const productionSurvival = computeProductionSurvival(profile);
+  const frameworkCommitment = computeFrameworkCommitment(profile);
+  const redFlags = computeRedFlags(profile, bundle.repos);
+  const datingProfile = computeDatingProfile(profile, relationship);
+  const oneLiner = computeOneLiner(profile);
+  const xp = computeXp(profile);
+
   return {
     username: bundle.user.login,
     name: bundle.user.name,
@@ -140,5 +181,15 @@ export function generateAnalysis(bundle: GithubProfileBundle): AnalysisResult {
       totalStars: profile.raw.totalStars,
       publicProjects: profile.raw.ownRepoCount,
     },
+    graveyard,
+    commitAnalysis,
+    relationship,
+    developerAge,
+    productionSurvival,
+    frameworkCommitment,
+    redFlags,
+    datingProfile,
+    oneLiner,
+    xp,
   };
 }
